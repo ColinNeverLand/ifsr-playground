@@ -1,0 +1,89 @@
+# IFSR Training Configuration
+
+# Model paths
+model:
+  name: "gemma-2-2b"
+  path: "/path/to/gemma-2-2b"  # Base or SFT model
+  attention_implementation: "eager"  # Recommended for Gemma2
+
+# CLT configuration
+clt:
+  path: "/path/to/clt-gemma-2-2b-426k"
+  feature_input_hook: "hook_resid_mid"
+  feature_output_hook: "hook_mlp_out"
+  num_latents: 16384
+  n_targets: 26
+  freeze: true  # Always freeze CLT during IFSR training
+
+# Error edges
+error_edges:
+  path: "/path/to/error_edges.pt"
+  # Format: {"error_edges": Tensor[N, 2], "edge_weights": Tensor[N]}
+
+# Data paths
+data:
+  train_path: "./data/train.jsonl"
+  val_path: "./data/val.jsonl"
+  max_length: 512
+  instruction: "Determine the relationship between the following two sentences as one of: entailment, neutral, or contradiction."
+
+# Training hyperparameters
+training:
+  # IFSR-specific
+  penalty_weight: 0.15  # λ, critical parameter!
+  penalty_type: "l1"    # "l1" or "l2"
+  
+  # Standard training
+  num_epochs: 3
+  batch_size: 4
+  gradient_accumulation_steps: 2  # Effective batch size = 4 * 2 = 8
+  learning_rate: 2.0e-5
+  warmup_ratio: 0.1
+  max_grad_norm: 1.0
+  
+  # Optimization
+  optimizer: "adamw"
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1.0e-8
+  
+  # Device
+  device: "cuda"
+  dtype: "bfloat16"  # or "float32"
+  
+  # Checkpointing
+  save_steps: null  # Save every N steps (null = end of epoch)
+  save_total_limit: 3  # Keep only last N checkpoints
+  save_best: true  # Save best model based on validation
+
+# Output
+output:
+  output_dir: "./outputs/ifsr_model"
+  logging_steps: 10
+  eval_steps: null  # Evaluate every N steps (null = end of epoch)
+  
+# Evaluation
+evaluation:
+  batch_size: 8
+  metrics: ["accuracy", "loss"]
+
+# Reproducibility
+seed: 42
+
+# Hardware
+hardware:
+  num_gpus: 2
+  mixed_precision: true
+  gradient_checkpointing: false  # Enable if OOM
+
+# Advanced (usually don't need to change)
+advanced:
+  # For very large models
+  deepspeed_config: null
+  fsdp: false
+  
+  # For debugging
+  debug_mode: false
+  max_train_samples: null  # Limit training samples for testing
+  max_val_samples: null    # Limit validation samples for testing
